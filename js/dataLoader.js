@@ -9,13 +9,18 @@ const DataLoader = (function() {
     async function loadIndex() {
         if (playerIndex) return playerIndex;
         try {
-            const res = await fetch('index.json');
+            const res = await fetch(`index.json?t=${Date.now()}`, { cache: 'no-store' });
             if (!res.ok) throw new Error('index.json not found');
             playerIndex = await res.json();
             return playerIndex;
         } catch (err) {
-            console.error('Failed to load index.json:', err);
-            return [];
+            console.warn('Failed to load index.json, building index from chunk data:', err);
+            const all = await loadAllPlayers();
+            playerIndex = all
+                .filter(p => p && p.id && p.name)
+                .map(p => ({ id: p.id, name: p.name }))
+                .sort((a, b) => a.name.localeCompare(b.name));
+            return playerIndex;
         }
     }
 
@@ -42,15 +47,17 @@ const DataLoader = (function() {
 
         loadingPromise = (async () => {
             try {
-                // Step 1: Check for manifest.json with multiple data chunks
+                // Step 1: Check for manifest.json with multiple data chunks (always bypass cache)
                 let filesToLoad = [];
+                let manifestVersion = null;
                 try {
-                    const manifestRes = await fetch('data/manifest.json');
+                    const manifestRes = await fetch(`data/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
                     if (manifestRes.ok) {
                         const manifest = await manifestRes.json();
                         if (manifest && Array.isArray(manifest.files) && manifest.files.length > 0) {
                             filesToLoad = manifest.files;
-                            console.log(`Found manifest.json with ${filesToLoad.length} data chunk(s):`, filesToLoad);
+                            manifestVersion = manifest.generatedAt || null;
+                            console.log(`Found manifest.json with ${filesToLoad.length} data chunk(s) (generatedAt: ${manifestVersion}):`, filesToLoad);
                         }
                     }
                 } catch (manifestErr) {
@@ -65,16 +72,22 @@ const DataLoader = (function() {
                 allPlayersArray = [];
                 let totalLoadedCount = 0;
 
+                // Version query string tied to manifest.generatedAt busts browser/CDN cache whenever data updates
+                const versionQuery = manifestVersion
+                    ? `?v=${encodeURIComponent(manifestVersion)}`
+                    : `?t=${Date.now()}`;
+
                 // Load each chunk file
                 for (let i = 0; i < filesToLoad.length; i++) {
                     const filePath = filesToLoad[i];
-                    console.log(`Fetching chunk ${i + 1}/${filesToLoad.length}: ${filePath}...`);
+                    const fetchUrl = `${filePath}${versionQuery}`;
+                    console.log(`Fetching chunk ${i + 1}/${filesToLoad.length}: ${fetchUrl}...`);
                     
                     if (typeof UI !== 'undefined' && UI.showLoader) {
                         UI.showLoader(`Loading player data (part ${i + 1} of ${filesToLoad.length})...`);
                     }
 
-                    const res = await fetch(filePath);
+                    const res = await fetch(fetchUrl, manifestVersion ? undefined : { cache: 'no-store' });
                     if (!res.ok) throw new Error(`Failed to load ${filePath} (HTTP ${res.status})`);
                     const chunkData = await res.json();
 

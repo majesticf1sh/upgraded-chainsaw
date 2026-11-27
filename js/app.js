@@ -31,7 +31,7 @@ function initDateControls() {
     Chart.defaults.plugins.legend.labels.color = '#d6d3d1';
 
     // Default to 'All Time'
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = formatLocalDate(new Date());
     fromInput.value = '2026-08-22';
     toInput.value = todayStr;
 
@@ -54,7 +54,7 @@ function initDateControls() {
             presetBtns.forEach(b => b.classList.remove('active'));
             e.target.classList.add('active');
             
-            const today = new Date().toISOString().split('T')[0];
+            const today = formatLocalDate(new Date());
             if (days === 'all') {
                 fromInput.value = '2026-08-22';
                 toInput.value = today;

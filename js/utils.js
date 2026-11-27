@@ -119,12 +119,23 @@ function getDatetime(dateStr, timeStr) {
 }
 
 /**
+ * Format a Date object as local YYYY-MM-DD
+ */
+function formatLocalDate(dateObj) {
+    const d = dateObj || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+/**
  * Get date string offset by days (e.g., -7 for 7 days ago)
  */
 function getDateOffset(days) {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    return d.toISOString().split('T')[0];
+    return formatLocalDate(d);
 }
 
 /**
