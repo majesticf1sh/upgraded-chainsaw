@@ -134,11 +134,18 @@ const ActivityView = (function() {
                         town: p.history[firstDate].town
                     });
                 } else {
+                    // Running total of finished jobs; take the latest snapshot that has the stat.
+                    const jobsTotal = dates.reduce((acc, d) => {
+                        const value = p.history[d].jobsFinished;
+                        return typeof value === 'number' ? value : acc;
+                    }, 0);
+
                     newPlayers.push({
                         id: p.id,
                         name: p.name,
                         date: firstDate,
                         exp: initialExp,
+                        jobs: jobsTotal,
                         town: p.history[firstDate].town
                     });
                 }
@@ -272,6 +279,7 @@ const ActivityView = (function() {
             <td>${item.date}</td>
             <td><a href="#" class="player-link" data-id="${item.id}">${escapeHTML(item.name)}</a></td>
             <td>${formatNumber(item.exp)}</td>
+            <td>${formatNumber(item.jobs)}</td>
             <td></td>
         `);
 
